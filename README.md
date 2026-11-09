@@ -4,6 +4,8 @@ React + Three.js 基礎 3D Viewer Prototype。
 
 Demo: https://maxyeh666.github.io/web3D_proto_react/
 
+[![Web 3D Viewer 畫面預覽：鞋款 glTF 模型與左側材質改色面板](./public/preview.png)](https://maxyeh666.github.io/web3D_proto_react/)
+
 ## Features
 
 - Canvas / Scene 渲染鏈（Viewer.tsx / Scene.tsx）
@@ -83,7 +85,7 @@ Backend-side:
 - [x] 輔助顯示總開關（格線 / 座標軸 / 光源標記一起顯示或隱藏）
 - [x] 窄螢幕可操作（`<=600px` 媒體查詢：面板與控制項重新定位、狀態訊息移到下方）
 - [x] 儲存中鎖定資產選擇器（`loading` 與 `saving` 都鎖住 `assetList` 相關控制）
-- [x] 首頁 title / meta 與分享預覽（`index.html`：title、description、OG 標籤與 `twitter:card`；縮圖待首屏 GIF 產出後補）
+- [x] 首頁 title / meta 與分享預覽（`index.html`：title、description、OG 標籤、`og:image` 1200×630、`twitter:card: summary_large_image`；`public/preview.png` 同時當 README 首圖，點圖開 demo）
 
 以下為優化 / 後續調整，不在本階段驗收範圍：
 
@@ -96,6 +98,11 @@ Backend-side:
 - [ ] 記住上次選擇的資產
 - [ ] Bundle 拆分與載入最佳化
 - [ ] Inspector 分頁化（暫不做）：把資產切換列與外觀面板收進同一個側邊面板的分頁（手機改底部抽屜），登入改全螢幕對話框；目前資產切換是獨立頂端列。成本約 1 天以上工時。
+
+## 第三方資產授權
+
+- 3D 模型 `MaterialsVariantsShoe.glb`（預覽圖中的鞋款）：© 2021 Shopify，授權 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)；來源與完整標註見後端 repo 的 [`models/ATTRIBUTION.md`](https://github.com/maxyeh666/web3D_proto_backend/blob/main/models/ATTRIBUTION.md)。
+
 
 ## Non-goals
 

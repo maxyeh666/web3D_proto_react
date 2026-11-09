@@ -1,6 +1,39 @@
-﻿﻿# Changelog
+﻿# Changelog
 
 開發日誌：依日期記錄前端各階段的變更與設計決策。每則包含背景（為何做）、變更（做了什麼）、設計決策（為何這樣做）、已知限制 / 後續。學習筆記另外放在 [LEARNING.md](./LEARNING.md)。
+
+## 2026-11-09 — 分享卡片圖與 README 首圖：`public/preview.png` + `og:image`
+
+**背景**
+- 11-01 已補 title / description / OG 文字標籤，但 `og:image` 留空（當時說「等首屏 GIF 產出後補」）；這次決議不做動圖，同一張靜態圖同時服務分享卡片與 README 首圖。
+- 使用者自拍的第一版圖是 1280×1280（正方形）：Facebook / X / LINE / Discord 都會以中心點裁成 1.91:1，實測後 Asset 列與 Login 全被切掉、面板只剩底部一條，必須重出圖。
+- 另一則發現： shoe 在預設視角只佔畫面寬約 15%（量測值），構圖太遠——但這是真實的首屏體驗，不是單純的截圖問題，留下以後再處理，不在這則範圍。
+
+**變更**
+- `public/preview.png`（新檔）：1200×630、PNG、180 KB；內容為線上 demo 的 MaterialsVariantsShoe（12 tick 滾輪拉近後的構圖，整鞋＋面板＋資產列全在）＋左下自繪標題 `Web 3D Viewer` / `React · Three.js · glTF`。
+- `index.html`：補 `og:site_name` / `og:image`（完整絕對網址）/ `og:image:width` 1200 / `og:image:height` 630 / `og:image:alt` / `og:locale: zh_TW`；`twitter:card` 由 `summary` 改 `summary_large_image`；加 `twitter:image`。
+- `README.md`：Demo 連結下方加可點擊預覽圖（點圖開 demo）；Phase 3 勾選文字更新；新增「第三方資產授權」段（鞋模型 © 2021 Shopify、CC BY 4.0，連回後端 `models/ATTRIBUTION.md`）。
+- `.notes/preview-original-1280.png`：使用者第一版正方形圖的備份（不進版控）。
+
+**設計決策**
+- 靜態圖一張兩用：OG 與 README 的格式／尺寸／大小需求這次完全一致（PNG、1.91:1、< 1 MB），分兩個檔只會讓內容不同步；日後想加動態 demo，再新增 `docs/preview.gif` 並換 README 一行即可拆分，成本近乎零。
+- 圖片放 `public/` 而非 `docs/`：只有 `public/` 會被 Vite 複製進 `dist/` 並部署到線上；放 `docs/` 會讓 `og:image` 永遠 404（`raw.githubusercontent.com` 不是給爬蟲用的，不列入考慮）。
+- `og:image` 與既有 `og:url` 同樣寫完整絕對網址：meta 的 `content` 不在 Vite 的資源改寫範圍（`dist/index.html` 已驗證 favicon 被改寫但 meta 原樣保留）。
+- `twitter:card` 必須換 `summary_large_image`：`summary` 是小方圖卡片會把 1.91:1 橫圖裁掉大半；只有 `summary_large_image` 才用大圖。
+- 構圖用 CDP 模擬滾輪縮放（OrbitControls 吃 wheel 事件），而非改 `camera.ts`：遠端資產自帶 `config.camera`（`Viewer.tsx` 的 `<Canvas camera={config.camera}>`、DB 內為 `[3,5,5]`），改前端 fallback 在鞋模型上看不到效果；縮放是拍圖手段不動任何程式與資料。
+- 圖中面板維持未登入狀態（灰的）：這是首次訪客的真實視角；已登入版要輸入管理者密碼拍，本次不做（密碼不進自動化流程）。
+
+**學習筆記**
+- 1 則，見 [LEARNING.md](./LEARNING.md) 的 2026-11-09 段。
+
+**已知限制**
+- 後端 `CORS_ORIGIN` 只認線上站：本地 `vite preview` 瀏覽器直連線上 API 會被 CORS 擋；本次用 headless 加 `--disable-web-security` 繞過（僅截圖用不進任何設定）。
+- headless 的 WebGL 走軟體渲染（swiftshader）：色調與反鋸齒與真機略有差異，500 px 卡片下看不出來。
+- 卡片要貼到各平台並按 Debugger 的 Scrape Again（或等快取自然失效）才會真正出圖：GitHub Pages 有 CDN 快取，部署後預覽不會立刻更新。
+- 圖中鞋模型的預設視角仍是 DB 存的 `[3,5,5]`：訪客首屏仍偏遠，調 camera 是另一個改既有行為的決策本次不做。
+- GitHub README 的 `<video>` 支援不可靠：日後若想放動態 demo，用 GIF 而非 MP4（backlog 第 21 行的 MP4 方案本次已註明）。
+
+---
 
 ## 2026-11-01 — 資產切換列獨立、登入與外觀開關分離、401 自動登出、分享預覽
 
