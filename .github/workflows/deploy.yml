@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      backend:
+        description: Backend API to use for this deployment
+        required: true
+        type: choice
+        options:
+          - node
+          - csharp
+        default: node
 
 permissions:
   contents: read
@@ -33,10 +42,20 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Validate C# backend URL
+        if: ${{ inputs.backend == 'csharp' }}
+        env:
+          CSHARP_API_BASE_URL: ${{ vars.VITE_CSHARP_API_BASE_URL }}
+        run: |
+          if [ -z "$CSHARP_API_BASE_URL" ]; then
+            echo "::error::Set the VITE_CSHARP_API_BASE_URL repository variable before deploying to C#."
+            exit 1
+          fi
+
       - name: Build
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://web3d-proto-backend.onrender.com
+          VITE_API_BASE_URL: ${{ inputs.backend == 'csharp' && vars.VITE_CSHARP_API_BASE_URL || 'https://web3d-proto-backend.onrender.com' }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

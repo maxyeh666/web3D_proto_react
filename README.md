@@ -180,6 +180,19 @@ npm run lint
 | `VITE_API_BASE_URL` | 後端 Asset API 網址 | 使用記憶體資料（local），不打任何網路請求 |
 | `VITE_DEFAULT_ASSET_ID` | local 資料源預設載入的資產 id（另一筆示範資產固定為另一個 id） | `2` |
 
+
+
+### 切換遠端後端（GitHub Pages）
+
+GitHub Actions 的 **Deploy to GitHub Pages** 支援手動選擇後端：
+
+1. 到 GitHub → Actions → Deploy to GitHub Pages → Run workflow。
+2. 在 Backend API 選擇 `node` 或 `csharp`，再執行。
+3. `node` 使用既有 Node Render URL；`csharp` 使用 Repository Variable `VITE_CSHARP_API_BASE_URL`。
+4. 第一次部署 C# 前，先到 Repository → Settings → Secrets and variables → Actions → Variables 新增 `VITE_CSHARP_API_BASE_URL`，值填 C# Render Web Service 的根網址（例如 `https://<service>.onrender.com`，不要加 API 路徑）。
+
+一般推送 `main` 仍會沿用 Node Backend，避免未經手動選擇就切換正式網站。手動部署完成後，GitHub Pages 會更新為所選後端；要切回 Node，再手動執行一次並選 `node`。
+
 設定 `VITE_API_BASE_URL` 後：載入為 `GET /assets`（依 `DEFAULT_ASSET_ID` 挑一筆，找不到退回第一筆）→ `GET /assets/:id`（取完整設定），Save 為 `PUT /assets/:id`。
 
 glTF 模式的材質改色寫回 Asset config（`config.model.materialColorOverrides`，材質槽 id → `#rrggbb` 的稀疏表；沒有改過色的槽不存，缺 key 代表用 GLB 原色）；同一份模型重新載入時不變，換模型則整組重算、畫面回到模型原始色。模型資產（`MaterialsVariantsShoe.glb`）由後端提供，來源與授權見後端 repo 的 `models/ATTRIBUTION.md`。
