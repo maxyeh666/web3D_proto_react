@@ -2,6 +2,30 @@
 
 開發日誌：依日期記錄前端各階段的變更與設計決策。每則包含背景（為何做）、變更（做了什麼）、設計決策（為何這樣做）、已知限制 / 後續。學習筆記另外放在 [LEARNING.md](./LEARNING.md)。
 
+## 2026-11-28 — Pages 部署可手動選後端、demo 切到 C# 版
+
+**背景**
+- C# 後端於同日部署上線（`https://web3d-backend.onrender.com`，見 C# 版 CHANGELOG 同日則）。C# 版上線後兩版都要能服務 demo（共用同一顆資料庫、契約一致），但 Render 免費方案同時跑兩個服務不划算，所以切換改成部署時選參數，不讓兩邊常駐。
+- 先前的 `deploy.yml` 把 `VITE_API_BASE_URL` 寫死為 Node 版網址：要切後端只能改 workflow 再 push，既不能回退、push 也會意外切換正式站。
+
+**變更**
+- `.github/workflows/deploy.yml`：新增 `workflow_dispatch` 的 `backend` 選項（`node`／`csharp`，預設 `node`）；選 `csharp` 時取 repo variable `VITE_CSHARP_API_BASE_URL`，未設定則 workflow 明確失敗；`push main` 仍沿用 Node 版網址。
+- `README.md`：新增「切換遠端後端（GitHub Pages）」段（操作 4 步＋切回 node 的方法）；Demo 段與 Phase 2 註明線上目前以 `csharp` 部署、兩版 repo 連結；冷啟動實測標明為兩版 2026-11-28 同日複測數據（含平台喚醒與行程內暖機的拆解）。
+- 2026-11-28 手動執行 workflow 選 `csharp` 部署成功（同日稍早一次 `workflow_dispatch` 因缺少 repo variable 失敗，補上變數後重跑成功）；線上 JS bundle 內已只含 C# 版網址。
+- 驗證：線上 demo 載入正常（打 C# 版 `/assets` 回 2 筆，資產切換與材質改色可用；`PUT` 儲存由管理者以線上 demo 實測：改色後 Save、重新載入仍保留；冷啟動同日複測：C# 版首請求 21.5／24.3 秒、Node 版 17.9／18.7 秒，平台喚醒 14.6–22.4 秒另有 C# 約 7.4 秒行程內暖機）。
+- 本機 `.env` 的 `VITE_API_BASE_URL` 改指 C# 版（不進版控，只影響本機 `npm run dev`／`build`）。
+
+**設計決策**
+- 用 `workflow_dispatch` 輸入而非改死網址：切換後端是「部署時決定」不是「程式碼決定」，放參數裡才能一鍵回退；`push` 仍走預設 node，避免合併文件或前端改動時意外切換正式站。
+- C# 網址放 repo variable 而非寫進 workflow：網址是環境值不是程式邏輯；未設定時讓 workflow 明確失敗（`Validate C# backend URL` 步驟），比部署成功卻打到空網址好查。
+- `push main` 的預設維持 node：已有外部連結指向 demo，自動部署不應改變它背後的後端；切換永遠是手動、有意識的動作。
+
+**已知限制**
+- 線上 bundle 的後端網址寫死在建置期：切換後端必須重跑 workflow 重新部署，不能只改 variable。
+- 冷啟動已於 2026-11-28 實測（單一請求計時，兩版各兩輪）：C# 版首請求 21.5／24.3 秒、Node 版 17.9／18.7 秒（平台喚醒 14.6–22.4 秒，另有 C# 約 7.4 秒行程內暖機）；前端 65 秒逾時、5 秒慢速提示、GET 重試的餘裕經實測成立，11-01 的 50–52 秒標為歷史單次量測。
+
+---
+
 ## 2026-11-09 — 分享卡片圖與 README 首圖：`public/preview.png` + `og:image`
 
 **背景**
@@ -13,7 +37,7 @@
 - `public/preview.png`（新檔）：1200×630、PNG、180 KB；內容為線上 demo 的 MaterialsVariantsShoe（12 tick 滾輪拉近後的構圖，整鞋＋面板＋資產列全在）＋左下自繪標題 `Web 3D Viewer` / `React · Three.js · glTF`。
 - `index.html`：補 `og:site_name` / `og:image`（完整絕對網址）/ `og:image:width` 1200 / `og:image:height` 630 / `og:image:alt` / `og:locale: zh_TW`；`twitter:card` 由 `summary` 改 `summary_large_image`；加 `twitter:image`。
 - `README.md`：Demo 連結下方加可點擊預覽圖（點圖開 demo）；Phase 3 勾選文字更新；新增「第三方資產授權」段（鞋模型 © 2021 Shopify、CC BY 4.0，連回後端 `models/ATTRIBUTION.md`）。
-- `.notes/preview-original-1280.png`：使用者第一版正方形圖的備份（不進版控）。
+- 第一版正方形預覽圖另存本機備份（不進版控）。
 
 **設計決策**
 - 靜態圖一張兩用：OG 與 README 的格式／尺寸／大小需求這次完全一致（PNG、1.91:1、< 1 MB），分兩個檔只會讓內容不同步；日後想加動態 demo，再新增 `docs/preview.gif` 並換 README 一行即可拆分，成本近乎零。
@@ -31,7 +55,7 @@
 - headless 的 WebGL 走軟體渲染（swiftshader）：色調與反鋸齒與真機略有差異，500 px 卡片下看不出來。
 - 卡片要貼到各平台並按 Debugger 的 Scrape Again（或等快取自然失效）才會真正出圖：GitHub Pages 有 CDN 快取，部署後預覽不會立刻更新。
 - 圖中鞋模型的預設視角仍是 DB 存的 `[3,5,5]`：訪客首屏仍偏遠，調 camera 是另一個改既有行為的決策本次不做。
-- GitHub README 的 `<video>` 支援不可靠：日後若想放動態 demo，用 GIF 而非 MP4（backlog 第 21 行的 MP4 方案本次已註明）。
+- GitHub README 的 `<video>` 支援不可靠：日後若想放動態 demo，用 GIF 而非 MP4。
 
 ---
 

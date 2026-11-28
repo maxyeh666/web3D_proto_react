@@ -2,7 +2,7 @@
 
 React + Three.js 基礎 3D Viewer Prototype。
 
-Demo: https://maxyeh666.github.io/web3D_proto_react/
+Demo: https://maxyeh666.github.io/web3D_proto_react/（目前以後端 `csharp` 部署，直接打 C# 版服務 `https://web3d-backend.onrender.com`）
 
 [![Web 3D Viewer 畫面預覽：鞋款 glTF 模型與左側材質改色面板](./public/preview.png)](https://maxyeh666.github.io/web3D_proto_react/)
 
@@ -52,7 +52,8 @@ Demo: https://maxyeh666.github.io/web3D_proto_react/
 
 ### Phase 2 — Backend Integration
 
-Backend 在獨立 repository 開發（[web3D_proto_backend](https://github.com/maxyeh666/web3D_proto_backend)），下列項目均已完成並部署。
+Backend 在獨立 repository 開發，Node.js 版與 C# 版皆已上線並共用同一顆資料庫（migration 由 Node.js 版執行）。
+線上 demo 目前以後端 `csharp` 部署，直接打 C# 版服務（`https://web3d-backend.onrender.com`）。
 
 Frontend-side:
 
@@ -63,13 +64,13 @@ Frontend-side:
 - [x] 管理者登入與寫入權限（`App.tsx` + `api/adminToken.ts`；token 存記憶體，重整需重新登入）
 - [x] 逾時 / GET 重試 / 錯誤提示（含 Retry）
 
-Backend-side:
+Backend-side（兩版皆已上線，共用同一顆資料庫；repo 見 [web3D_proto_backend](https://github.com/maxyeh666/web3D_proto_backend)（Node.js）與 [Web3D.Backend](https://github.com/maxyeh666/Web3D.Backend)（C#））：
 
 - [x] Asset API（SQL 資料表存模型）
 - [x] Load Assets from Backend
 - [x] 管理者登入 `POST /auth/login` 與寫入權限（`PUT /assets/:id` 需管理者 token）
 - [x] 模型端點 `GET /models/:modelKey`（資產存 `modelKey`，不存絕對 URL）
-- [x] 部署（Render + 雲端 PostgreSQL）
+- [x] 部署（Render + 雲端 PostgreSQL；2026-11-28 起 demo 以手動 workflow 選 `csharp` 部署，見下方「切換遠端後端」）
 
 ### Phase 3 — 3D / Application
 
@@ -180,9 +181,9 @@ npm run lint
 | `VITE_API_BASE_URL` | 後端 Asset API 網址 | 使用記憶體資料（local），不打任何網路請求 |
 | `VITE_DEFAULT_ASSET_ID` | local 資料源預設載入的資產 id（另一筆示範資產固定為另一個 id） | `2` |
 
-
-
 ### 切換遠端後端（GitHub Pages）
+
+目前線上 demo 以 `csharp` 部署（2026-11-28 手動執行 workflow）。
 
 GitHub Actions 的 **Deploy to GitHub Pages** 支援手動選擇後端：
 
@@ -193,7 +194,7 @@ GitHub Actions 的 **Deploy to GitHub Pages** 支援手動選擇後端：
 
 一般推送 `main` 仍會沿用 Node Backend，避免未經手動選擇就切換正式網站。手動部署完成後，GitHub Pages 會更新為所選後端；要切回 Node，再手動執行一次並選 `node`。
 
-設定 `VITE_API_BASE_URL` 後：載入為 `GET /assets`（依 `DEFAULT_ASSET_ID` 挑一筆，找不到退回第一筆）→ `GET /assets/:id`（取完整設定），Save 為 `PUT /assets/:id`。
+設定 `VITE_API_BASE_URL` 後：載入為 `GET /assets`（依 `DEFAULT_ASSET_ID` 挑一筆，找不到退回第一筆）→ `GET /assets/:id`（取完整設定），Save 為 `PUT /assets/:id`。線上 demo 目前打 C# 版（`https://web3d-backend.onrender.com`）；本機開發可改 `.env` 指向任一版（`web3d-backend.onrender.com` 或 `web3d-proto-backend.onrender.com`），契約相同。
 
 glTF 模式的材質改色寫回 Asset config（`config.model.materialColorOverrides`，材質槽 id → `#rrggbb` 的稀疏表；沒有改過色的槽不存，缺 key 代表用 GLB 原色）；同一份模型重新載入時不變，換模型則整組重算、畫面回到模型原始色。模型資產（`MaterialsVariantsShoe.glb`）由後端提供，來源與授權見後端 repo 的 `models/ATTRIBUTION.md`。
 
@@ -202,4 +203,4 @@ glTF 模式的材質改色寫回 Asset config（`config.model.materialColorOverr
 - 逾時 65 秒，時間到即中止請求（`src/api/client.ts`）
 - 只有 GET 會重試：連線錯誤或回應 408 / 429 / 500 / 502 / 503 / 504 時重試，最多 3 次、間隔 1 秒 / 2 秒；PUT 不重試，避免重複寫入
 - 載入超過 5 秒顯示慢速提示（「Still loading… the backend may be waking up.」涵蓋後端冷啟動；切換資產同樣會啟動計時）；載入失敗顯示錯誤與 Retry，儲存失敗單獨顯示、不提供 Retry
-- 冷啟動實測（2026-11-01）：後端休眠後首次請求約 50–52 秒，大多在 1 分鐘內；65 秒逾時與 5 秒慢速提示足以涵蓋，不需使用者手動重試
+- 冷啟動實測（2026-11-28，單一請求計時）：後端休眠後首次請求 C# 版 21.5／24.3 秒、Node 版 17.9／18.7 秒；平台喚醒 14.6–22.4 秒與語言無關，C# 另有約 7.4 秒的行程內首次查詢暖機。65 秒逾時以 Render 官方最壞情況（喚醒約一分鐘）留餘裕，足以涵蓋，不需使用者手動重試（11-01 的 50–52 秒為單次量測、今日未複現）。
